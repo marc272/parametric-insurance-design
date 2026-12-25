@@ -143,10 +143,10 @@ Before stopping, even after an interruption:
 
 The Program hub sets these rules (from 2026-11-05):
 
-1. **CRC first.** Ready CRC Contribution issues get worker slots first, in milestone order: R1 → R2 → R3 → R4.
+1. **CRC first.** Ready CRC Contribution issues get worker slots first: review changes on the two upstream PRs, then the notebook. Parked pieces (SPEC §8) are not dispatched.
 2. **CLIMADA when CRC has no ready agent work**, e.g. while CRC waits on Marc. Only then does a CLIMADA Contribution issue get a slot.
 3. **No dispatches from paused projects.** Issues in Foundation, Website & Blog and Paper are not dispatched, even in Todo, until Marc resumes a project. Their open PRs (#165, #7, #170) stay as they are, with no rebases and no merges. Fixing a red `main` is still allowed.
-4. **Raise Human issues early** when they sit on the CRC path: MAR-242 (the forks), MAR-244 (approving ADR 0005), and MAR-249 Part A (the questions for RiskThinking).
+4. **Raise Human issues early** when they sit on the CRC path. Today that is MAR-249, the upstream PRs and their review.
 5. **New work gets its own issue.** The Linear workspace was upgraded on 2026-11-05, so the free plan's issue limit no longer applies.
 6. **Publication rule:** review every external-facing deliverable, the CRC module's docs and notebook included, against the publication rule decided at C1 (MAR-29), as stated in [`AGENTS.md`](../AGENTS.md) and SPEC §1: RQ1 conditional, mechanism-based statements only; RQ2 and anything involving joint calibration method only.
 
@@ -459,16 +459,17 @@ Keep one running list of what needs Marc: Human issues in Todo or In Review, wor
   - set it to In Review for the human's decisions on the narrative, D4 and D6;
   - afterwards, cancel MAR-35 if D6 = no, and update the publication rule on the Program hub to the claims C1 allows.
 
-## The plan (2026-11-05)
+## The plan (2026-12-25)
 
-The CRC plan, in milestone order (SPEC §8; the CRC Contribution project in Linear):
+The CRC plan (SPEC §8, ADR 0007; the CRC Contribution project in Linear):
 
-1. **R1, setup and module design:** MAR-242 R-10 the forks (Human) · MAR-243 R-11 the program rules · MAR-244 R-12 ADR 0005 (D10, Marc approves) · MAR-245 R-13 golden fixtures from the core. All but R-10 run in this repository.
-2. **R2, the Phase 1 module in crc-sdk:** MAR-246 R-14 covers and payout functions → MAR-43 R-15 outcome samples → MAR-247 R-17 evaluation and comparison → MAR-248 R-16 design → MAR-42 R-18 end-to-end workflow and docs.
-3. **R3, the notebook and the upstream PRs:** MAR-46 R-19 the notebook in crc-docs → MAR-249 R-20 the contribution route and the upstream PRs (Human).
-4. **R4, the Phase 2 extensions:** MAR-45 R-21 portfolio approach · MAR-250 R-22 multi-hazard covers · MAR-44 R-23 scenario analysis · MAR-41 VELO assets.
+1. **The two upstream PRs to crc-sdk:** PR A, measure and compare covers, then PR B, design covers (MAR-249, Human). Agents prepare the changes that review asks for. A push to the branch behind an open upstream PR shows up at RiskThinking at once, so it needs Marc's OK first.
+2. **After PR A is merged:** upstream `main` is merged into PR B's branch, without a force-push, and Marc marks PR B ready.
+3. **The showcase notebook** in crc-docs (MAR-474), after both SDK PRs. It goes upstream once a crc-sdk release holds the covers.
 
-Everything in the forks waits on MAR-242 (the forks) and MAR-244 (Marc's approval of ADR 0005). The CLIMADA plan is ADR 0006 §14, accepted on 2026-11-10 (SPEC §8): K-13 the parity fixtures and K-11 these rules, then K-14 the port into the fork `marc272/climada_petals`, K-15 to K-23 the module, K-04 the tutorial and K-05 the upstream PR (Human). Its issues take a slot when CRC has no ready agent work. The prototype (MAR-168) is frozen after K-14. The Foundation start sequence of 2026-10-25 (bootstrap, contract, core lanes, parity, core v1 features) is done; its record is in Linear and git.
+The rest is parked (ADR 0007 §9). The first module and its extensions (R1, R2 and R4) are done and frozen on crc-sdk's `parametric`.
+
+The CLIMADA plan is ADR 0006 §14, accepted on 2026-11-10 (SPEC §8): K-13 the parity fixtures and K-11 these rules, then K-14 the port into the fork `marc272/climada_petals`, K-15 to K-23 the module, K-04 the tutorial and K-05 the upstream PR (Human). Its issues take a slot when CRC has no ready agent work. The prototype (MAR-168) is frozen after K-14. The Foundation start sequence of 2026-10-25 (bootstrap, contract, core lanes, parity, core v1 features) is done; its record is in Linear and git.
 
 ## Reference material (absolute paths on the owner's machine)
 

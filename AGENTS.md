@@ -4,17 +4,20 @@ The program is built by several worker agents coordinated by an orchestrator age
 
 ## The program in brief
 
-- **Main goal (Marc, 2026-11-05):** a generic parametric insurance module in Climate Risk Commons (CRC): `crc_sdk.parametric` in `crc-sdk`, with an exemplary notebook in `crc-docs`, contributed by PRs to RiskThinking's repositories. Its home in crc-sdk is confirmed. With it, users:
+- **Main goal (Marc, 2026-11-05; form and scope revised 2026-12-25):** a generic parametric insurance capability in Climate Risk Commons (CRC): parametric covers on crc-sdk's `LossRun`, with an exemplary notebook in `crc-docs`, contributed by PRs to RiskThinking's repositories. The design is [ADR 0007](docs/adr/0007-crc-parametric-core-v1.md). With it, users:
   - create a parametric cover for a hazard and an asset;
   - analyse its effectiveness on several metrics (overall coverage, tail coverage, basis risk, …) and under different scenarios;
   - compare covers.
 
-  It is agnostic about the asset(s), the impact function(s), the scenario(s), the optimisation goal, the payout function type (linear, stepwise, piecewise linear, …) and its parametrisation. It comes in two steps:
-  1. **Phase 1:** the basic functionality and logic in CRC, plus the exemplary notebook.
-  2. **Phase 2 (continuous):** multi-hazard (multi-dimensional) covers, the portfolio approach (optimising for a portfolio goal, as in the thesis) and analysis under different scenarios.
-- **The thesis's two ideas carry over as features of the module.** The thesis had two ideas: tail-risk–optimised payout design (a weighted CVaR objective, solved as an LP) and portfolio-level calibration (payouts calibrated jointly across assets: individual, cluster and portfolio scopes).
-  - Tail: the weighted CVaR of the uncovered loss is one of the module's optimisation goals, from Phase 1, next to MSE and expected uncovered loss.
-  - Portfolio: joint calibration is the Phase 2 portfolio approach. A tail goal on the owner's total is the combination.
+  It is agnostic about the asset(s), the impact function(s), the scenario(s), the optimisation goal, the payout function type (linear, step, piecewise linear, binary) and its parametrisation. The scope is "core plus portfolio" (Marc, 2026-12-25), in three steps:
+  1. **Measure:** state covers and compare them on `LossRun`'s simulated years, also across scenarios (the first upstream PR, RiskThinking/crc-sdk#119).
+  2. **Design:** optimise covers for a goal and a budget, for one site or jointly for one owner's sites (the second upstream PR, RiskThinking/crc-sdk#120).
+  3. **Show:** one showcase notebook in crc-docs, after the two SDK PRs. First the general idea of parametric insurance, then the thesis's two ideas.
+
+  Everything else is parked: covers over several hazards, the per-year route, intervals, design extras and clusters (ADR 0007 §9). A piece returns only through its own issue, with a user story and a line budget (§10).
+- **The thesis's two ideas carry over as features.** The thesis had two ideas: tail-risk–optimised payout design (a weighted CVaR objective, solved as an LP) and portfolio-level calibration (payouts calibrated jointly across assets: individual, cluster and portfolio scopes).
+  - Tail: the weighted CVaR of the uncovered loss is one of the design goals, next to MSE and expected uncovered loss.
+  - Portfolio: covers are designed jointly for one owner's sites, on the owner's total loss. A tail goal on the owner's total is the combination.
 - **Priorities (Marc, 2026-11-05):**
   1. **CRC Contribution:** the main priority. The plan is in SPEC §8.
   2. **CLIMADA Contribution:** second, "to a lesser degree". Since 2026-11-08: a generic parametric insurance module for CLIMADA, `climada_petals.engine.parametric`, and a detailed tutorial, designed in ADR 0006 and built in the fork `marc272/climada_petals`. Its issues get a slot when CRC has no ready agent work.
@@ -23,10 +26,10 @@ The program is built by several worker agents coordinated by an orchestrator age
 
   | Repository | What it is for |
   |---|---|
-  | `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`; integration branch `parametric-v1`, cut from `v1.3.0` | Where parametric covers on `LossRun` are built (ADR 0007). The earlier module `crc_sdk.parametric` is frozen on the branch `parametric`. AGPL-3.0-or-later. Each phase ends in an upstream PR (Human, MAR-249) |
-  | `marc272/crc-docs`, a fork of `RiskThinking/crc-docs`; branch `parametric` | The showcase notebook, plus a pipeline or skill if RiskThinking wants them. The notebook's terms are Marc's (2026-11-05) |
+  | `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`; integration branch `parametric-v1`, cut from `v1.3.0` | Where parametric covers on `LossRun` are built (ADR 0007). The earlier module `crc_sdk.parametric` is frozen on the branch `parametric`. AGPL-3.0-or-later. Two upstream PRs (Human, MAR-249) |
+  | `marc272/crc-docs`, a fork of `RiskThinking/crc-docs`; branch `parametric` | The showcase notebook. Its terms are Marc's (2026-11-05) |
   | `marc272/climada_petals`, a fork of `CLIMADA-project/climada_petals`; integration branch `parametric`, cut from upstream `develop` | Where `climada_petals.engine.parametric`, its tutorial and its API docs are built (ADR 0006; K-10, MAR-309). GPL v3. Phase 1 ends in one upstream PR to `develop` (Human, K-05, MAR-51) |
-  | `marc272/parametric-insurance-design` (this repository) | The reference implementation and test oracle (the thesis-faithful core, and golden fixtures for the CRC module, MAR-245, and for the CLIMADA module, MAR-312), the design records (ADR 0005, MAR-244; ADR 0006, MAR-48), the CLIMADA prototype, frozen after its port (K-14), and the paused tracks. `packages/crc` is dormant |
+  | `marc272/parametric-insurance-design` (this repository) | The reference implementation and test oracle (the thesis-faithful core, and golden fixtures for the CRC work, MAR-245, and for the CLIMADA module, MAR-312), the design records (ADR 0007, MAR-437, for CRC; ADR 0006, MAR-48, for CLIMADA; ADR 0005, MAR-244, frozen), the CLIMADA prototype, frozen after its port (K-14), and the paused tracks. `packages/crc` is dormant |
 
   Work in the CRC forks follows "Working in the CRC forks" below, and work in the CLIMADA fork "Working in the CLIMADA fork".
 - **The research questions stay with the paper, which is paused.** The publication rule uses them:
@@ -45,7 +48,7 @@ The program is built by several worker agents coordinated by an orchestrator age
   The owner revisits the RQ2 rule after the Florida rerun (MAR-152 item 4).
 - **Hard boundaries:**
   - `core` and `viz` never import an adapter;
-  - the CRC module (`crc_sdk.parametric`) never imports `parametric_insurance_design`. Parity with the core is checked through golden fixtures (MAR-245);
+  - the CRC code (parametric covers in crc-sdk) never imports `parametric_insurance_design`. Parity with the core is checked through golden fixtures (MAR-245);
   - the CLIMADA module (`climada_petals.engine.parametric`) never imports `parametric_insurance_design` or `parametric_insurance_design_climada`. Parity with the core is checked through golden fixtures (`parity/climada/`, MAR-312);
   - the CLIMADA stream never touches CRC/VELO code or data;
   - the petals prototype (`packages/climada/src/petals_parametric`, MAR-168) never imports the core, the CLIMADA adapter, viz or CRC, statically or dynamically, because it moves into `climada_petals`. Its `ruff.toml` (TID251, job `lint`) and `packages/climada/tests/test_petals_parametric_isolation.py` (job `test (climada, pixi)`) enforce this. The other direction is no boundary: the adapter may import the prototype, so it has no ban;
@@ -57,7 +60,7 @@ The program is built by several worker agents coordinated by an orchestrator age
 ## Sources of truth, in order
 
 1. **Linear** (team MAR): what we aim to do, priorities, plan, decisions and status. For you, that means the issue you were given: its goal, scope and acceptance criteria.
-2. [`docs/SPEC.md`](docs/SPEC.md): the *how* (method, architecture, data contract, standards). Binding. For the CRC module, the *how* is ADR 0007 (MAR-437) and crc-sdk's own docs. ADR 0005 (MAR-244) describes the frozen module on `parametric`. For the CLIMADA module, it is ADR 0006 (MAR-48) and CLIMADA's developer guide.
+2. [`docs/SPEC.md`](docs/SPEC.md): the *how* (method, architecture, data contract, standards). Binding. For the CRC work, the *how* is ADR 0007 (MAR-437) and crc-sdk's own docs. ADR 0005 (MAR-244) describes the frozen module on `parametric`. For the CLIMADA module, it is ADR 0006 (MAR-48) and CLIMADA's developer guide.
 3. ADRs in `docs/adr/`. ADR 0002 defines the core interfaces and the **module ownership map**. In a CRC fork, the fork's own `AGENTS.md` is binding too ("Working in the CRC forks"). Petals has none, so in the CLIMADA fork CLIMADA's own rules are binding, as "Working in the CLIMADA fork" gives them.
 
 If these conflict, stop and escalate. Never resolve a conflict by editing the spec, an ADR or Linear yourself.

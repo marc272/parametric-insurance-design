@@ -25,7 +25,7 @@ Version `0.1.0.dev0`, in development. There is no release yet and nothing is on 
   - [the annual basis](docs/methodology/annual-basis.md), on which an outcome is a simulated year;
   - [cost-of-capital pricing](docs/methodology/pricing.md), next to the pure premium.
 - **CLIMADA adapter.** [`packages/climada`](packages/climada/README.md) builds EventSets from IRIS hurricane tracks (track, wind field, impact), with a cat-in-a-circle index and [vulnerability draws](docs/methodology/vulnerability.md) as options.
-- **Where the work goes now (2026-11-05).** The main output is a parametric insurance module for Climate Risk Commons (CRC), `crc_sdk.parametric`, with a showcase notebook in crc-docs. Both are built in forks of the CRC repositories and contributed upstream. The module doesn't import this library: this library is its reference implementation, and the module's tests check against golden fixtures it exports. A parametric insurance module for CLIMADA itself comes second.
+- **Where the work goes now.** The main output is parametric insurance in Climate Risk Commons (CRC): covers that are stated, compared and designed on the simulated losses of the CRC SDK, with a showcase notebook ([ADR 0007](docs/adr/0007-crc-parametric-core-v1.md)). Both are built in forks of the CRC repositories and contributed upstream. That code doesn't import this library: this library is its reference implementation, and its tests check against golden fixtures exported here. A parametric insurance module for CLIMADA itself comes second.
 - **Paused:** the website, a paper, and robust design under uncertainty (until then, `parametric_insurance_design.robust` raises `NotImplementedError`).
 
 ## Quickstart

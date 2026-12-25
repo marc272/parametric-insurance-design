@@ -52,7 +52,7 @@ The plan, the decisions and their status are tracked in Linear. That workspace i
   - [ADR 0002](adr/0002-core-interfaces.md): the core interfaces, the module layout and the map of which issue owns each file.
   - [ADR 0003](adr/0003-website-stack.md): the website stack and hosting.
   - [ADR 0004](adr/0004-repository-structure.md): the repository structure for external presentation, including this index.
-  - [ADR 0005](adr/0005-crc-parametric-module.md) (accepted): the design of the parametric insurance module `crc_sdk.parametric` for the Climate Risk Commons SDK.
+  - [ADR 0005](adr/0005-crc-parametric-module.md) (accepted, frozen): the design of the first parametric insurance module for the Climate Risk Commons SDK, `crc_sdk.parametric`. ADR 0007 replaces it for the current work.
   - [ADR 0006](adr/0006-climada-parametric-module.md): the design of the parametric insurance module `climada_petals.engine.parametric` for CLIMADA.
   - [ADR 0007](adr/0007-crc-parametric-core-v1.md) (accepted): parametric covers on crc-sdk's `LossRun` (1.3.0): evaluating, comparing and designing covers, for one site or jointly for a portfolio.
 - [CLIMADA design facts](climada/k12-design-facts.md) (K-12): measured facts behind the design of the parametric module for CLIMADA: environments, the Data API's event and year structure, `yearsets`, the scale of the design problem, the mean-squared-error route, the zero-basis-risk trap and `cat_bonds`. Observations only.
