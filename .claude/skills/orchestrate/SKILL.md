@@ -45,7 +45,7 @@ All state lives in Linear, git and GitHub, never in this conversation, so this s
    **Resuming a worker.** First try `SendMessage` to the agent ID in the dispatch record ("continue: <what is left>"). This only works if the agent still exists in this session. Otherwise, dispatch a **new** worker on the **existing branch**, with the resume brief from the runbook, and post a new dispatch record.
 5. Read comments on Human, Gate and Decision issues since the last status update. Marc may have answered. Record each answer on its issue, then act on it.
 6. Clean up: `git worktree remove` (in a fork, `git -C <clone> worktree remove`) the worktrees whose PR is merged and that have no uncommitted changes. Never delete branches or data.
-7. **Keep `parametric` current.** In each fork, if upstream `main` has moved past `parametric`, merge it in through a sync PR (runbook "Keeping `parametric` current"). In `climada_petals` it is upstream `develop`, petals' PR target. Never rebase `parametric`.
+7. **Keep `parametric` current.** In crc-docs, if upstream `main` has moved past `parametric`, merge it in through a sync PR (runbook "Keeping `parametric` current"). In `climada_petals` it is upstream `develop`, petals' PR target. In crc-sdk, `parametric` is frozen and syncs into `parametric-v1` aren't authorised: report a newer release to Marc. Never rebase any of them.
 
 ## 2. The loop (runbook "The loop")
 
@@ -66,8 +66,10 @@ Repeat until no step can make progress:
      ```bash
      git -C <clone> fetch origin
      git -C <clone> worktree add --no-track -b <gitBranchName> \
-       /Users/marcprinzing/Parametric_Insurance/forks/worktrees/<fork>-mar-<n> origin/parametric
+       /Users/marcprinzing/Parametric_Insurance/forks/worktrees/<fork>-mar-<n> origin/<base>
      ```
+
+     `<base>` is `parametric-v1` in crc-sdk and `parametric` in the other two.
 
      Then spawn the worker with `Agent`, `run_in_background: true` and **no** `isolation`, using the runbook's fork brief template with that path (for `climada_petals`, the CLIMADA fork brief template);
    - set the issue to **In Progress**;
@@ -81,7 +83,7 @@ Repeat until no step can make progress:
    - in the CLIMADA fork: `gh pr merge <n> --repo marc272/climada_petals --squash --subject "<subject> (#<n>)" --body "Refs: MAR-<issue>"`, with the subject in CLIMADA's commit style, then `git -C /Users/marcprinzing/Parametric_Insurance/forks/climada_petals fetch origin`;
    - set the issue to Done, comment with the PR link, and file the reported follow-ups.
 
-   Update dependent branches if needed; never rebase `main` or `parametric`. **Never merge** a Human or Gate output, a PR with red or pending CI (except billing-only red, per the runbook's "Fallback: local CI"), a PR that changes a spec decision without Marc's recorded answer, or a PR of a paused project (except a fix for a red `main`). Never merge anything upstream: the upstream PRs are Marc's (MAR-249 for CRC, K-05 for CLIMADA).
+   Update dependent branches if needed; never rebase `main`, `parametric` or `parametric-v1`. **Never merge** a Human or Gate output, a PR with red or pending CI (except billing-only red, per the runbook's "Fallback: local CI"), a PR that changes a spec decision without Marc's recorded answer, or a PR of a paused project (except a fix for a red `main`). Never merge anything upstream: the upstream PRs are Marc's (MAR-249 for CRC, K-05 for CLIMADA).
 7. **Prepare** "Agent may prepare" parts of Human issues when a worker slot is free and nothing on the critical path is ready. Then set the issue to In Review, assign it to Marc, and alert him (step 3).
 
 While workers run, stay responsive. End your turn only when you're waiting on workers, because their completion wakes you.

@@ -23,7 +23,7 @@ The program is built by several worker agents coordinated by an orchestrator age
 
   | Repository | What it is for |
   |---|---|
-  | `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`; integration branch `parametric` | Where `crc_sdk.parametric` is built. AGPL-3.0-or-later. Each phase ends in an upstream PR (Human, MAR-249) |
+  | `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`; integration branch `parametric-v1`, cut from `v1.3.0` | Where parametric covers on `LossRun` are built (ADR 0007). The earlier module `crc_sdk.parametric` is frozen on the branch `parametric`. AGPL-3.0-or-later. Each phase ends in an upstream PR (Human, MAR-249) |
   | `marc272/crc-docs`, a fork of `RiskThinking/crc-docs`; branch `parametric` | The showcase notebook, plus a pipeline or skill if RiskThinking wants them. The notebook's terms are Marc's (2026-11-05) |
   | `marc272/climada_petals`, a fork of `CLIMADA-project/climada_petals`; integration branch `parametric`, cut from upstream `develop` | Where `climada_petals.engine.parametric`, its tutorial and its API docs are built (ADR 0006; K-10, MAR-309). GPL v3. Phase 1 ends in one upstream PR to `develop` (Human, K-05, MAR-51) |
   | `marc272/parametric-insurance-design` (this repository) | The reference implementation and test oracle (the thesis-faithful core, and golden fixtures for the CRC module, MAR-245, and for the CLIMADA module, MAR-312), the design records (ADR 0005, MAR-244; ADR 0006, MAR-48), the CLIMADA prototype, frozen after its port (K-14), and the paused tracks. `packages/crc` is dormant |
@@ -57,14 +57,14 @@ The program is built by several worker agents coordinated by an orchestrator age
 ## Sources of truth, in order
 
 1. **Linear** (team MAR): what we aim to do, priorities, plan, decisions and status. For you, that means the issue you were given: its goal, scope and acceptance criteria.
-2. [`docs/SPEC.md`](docs/SPEC.md): the *how* (method, architecture, data contract, standards). Binding. For the CRC module, the *how* is ADR 0005 (MAR-244) and crc-sdk's own docs. For the CLIMADA module, it is ADR 0006 (MAR-48) and CLIMADA's developer guide.
+2. [`docs/SPEC.md`](docs/SPEC.md): the *how* (method, architecture, data contract, standards). Binding. For the CRC module, the *how* is ADR 0007 (MAR-437) and crc-sdk's own docs. ADR 0005 (MAR-244) describes the frozen module on `parametric`. For the CLIMADA module, it is ADR 0006 (MAR-48) and CLIMADA's developer guide.
 3. ADRs in `docs/adr/`. ADR 0002 defines the core interfaces and the **module ownership map**. In a CRC fork, the fork's own `AGENTS.md` is binding too ("Working in the CRC forks"). Petals has none, so in the CLIMADA fork CLIMADA's own rules are binding, as "Working in the CLIMADA fork" gives them.
 
 If these conflict, stop and escalate. Never resolve a conflict by editing the spec, an ADR or Linear yourself.
 
 ## Before you start
 
-- Read your issue, the spec sections it cites, and ADR 0002. For an issue in a CRC fork, read the fork's own `AGENTS.md` and ADR 0005 instead of ADR 0002. For an issue in the CLIMADA fork, read "Working in the CLIMADA fork" and ADR 0006 instead.
+- Read your issue, the spec sections it cites, and ADR 0002. For an issue in a CRC fork, read the fork's own `AGENTS.md` and ADR 0007 instead of ADR 0002. For an issue in the CLIMADA fork, read "Working in the CLIMADA fork" and ADR 0006 instead.
 - Confirm that every "blocked by" issue is Done and its PR is merged. If not, stop and report back.
 - Linear status changes belong to the orchestrator. You report back to it; if you have Linear access, you may only comment on your own issue.
 
@@ -96,13 +96,14 @@ These rules apply to every issue whose work lands in `marc272/crc-sdk` or `marc2
 **Where you work**
 
 - The orchestrator creates your worktree in the fork clone and gives you its path. Work only there: use absolute paths, `git -C <worktree> …` for git, and `cd <worktree> && …` for the fork's own tools. Never edit the fork clone's own checkout, and never edit this repository in a fork issue.
-- Your branch is the issue's Linear branch name, cut from the fork's `parametric`. Never commit to `main` or `parametric`. The fork's `main` mirrors upstream.
+- **The integration branch differs by fork:** `parametric-v1` in crc-sdk (ADR 0007, 2026-12-25) and `parametric` in crc-docs. Below, `<base>` is that branch. crc-sdk's `parametric` is frozen: no branch is cut from it and no PR goes into it.
+- Your branch is the issue's Linear branch name, cut from the fork's `<base>`. Never commit to `main`, `parametric` or `parametric-v1`. The fork's `main` mirrors upstream.
 
 **Their rules are binding**
 
 - Read the fork's own `AGENTS.md` first. It and the fork's checks are binding, together with this file. Where the two differ on code style or tooling, the fork's wins in the fork, because the code is written for upstream. Escalate any other conflict.
 - crc-sdk:
-  - checks, as its `AGENTS.md` and CI run them: `uv sync --locked --all-extras` first, then `uv run --locked --all-extras pytest -q`, `uv run --locked --all-extras mypy` (strict), and `uv run --locked --all-extras ruff check . && uv run --locked --all-extras ruff format --check .`. pytest, mypy and ruff are only in the `test` extra, and highspy in `parametric`;
+  - checks, as its `AGENTS.md` and CI run them: `uv sync --locked --all-extras` first, then `uv run --locked --all-extras pytest -q`, `uv run --locked --all-extras mypy` (strict), and `uv run --locked --all-extras ruff check . && uv run --locked --all-extras ruff format --check .`. Its `AGENTS.md` also lists `tools/api_contracts/check.py` and `tools/check_examples.py`. pytest, mypy and ruff are only in the `test` extra;
   - offline tests;
   - no I/O in builders or `explain()`;
   - atomic writes;
@@ -117,18 +118,18 @@ These rules apply to every issue whose work lands in `marc272/crc-sdk` or `marc2
 
 - Code, docs and commit subjects follow their conventional-commit style, e.g. `feat(parametric): add the step payout`. No MAR IDs or Linear links in code or docs.
 - The Linear ID goes in the fork PR's title and body, and in a `Refs: MAR-<n>` trailer on each commit. The `Refs` line and any `Co-Authored-By` line go in the same final paragraph, with no blank line between them: otherwise git doesn't parse `Refs` as a trailer.
-- The fork has no `no-linear-urls` hook. Before each push, `git -C <worktree> diff origin/parametric... | grep -nE 'MAR-[0-9]+|linear\.app'` must print nothing.
+- The fork has no `no-linear-urls` hook. Before each push, `git -C <worktree> diff origin/<base>... | grep -nE 'MAR-[0-9]+|linear\.app'` must print nothing.
 
 **Self-contained, no new base dependencies, no data**
 
 - The CRC module imports nothing from `parametric_insurance_design`. Parity with the core is checked through golden fixtures (MAR-245).
-- Nothing new goes into crc-sdk's base install. The solver is an optional extra, chosen in ADR 0005.
+- Nothing new goes into crc-sdk's base install. The solver is an optional extra (ADR 0007).
 - No CRC Open data is committed (CC BY-NC). Tests are offline, on small synthetic fixtures.
 
 **Branches and PRs**
 
-- Push your branch to the fork (`git -C <worktree> push -u origin <branch>`) and open the PR inside the fork, with base `parametric`. Push early, as in this repository.
-- Every `gh pr` command names the fork: `gh pr create --repo marc272/crc-sdk --base parametric --head <branch> --draft …`, and the same `--repo` on `gh pr view`, `edit`, `ready` and `checks`. Without `--repo`, `gh` in a fork clone can resolve to RiskThinking's repository.
+- Push your branch to the fork (`git -C <worktree> push -u origin <branch>`) and open the PR inside the fork, with base `<base>`. Push early, as in this repository.
+- Every `gh pr` command names the fork: `gh pr create --repo marc272/crc-sdk --base parametric-v1 --head <branch> --draft …`, and the same `--repo` on `gh pr view`, `edit`, `ready` and `checks`. Without `--repo`, `gh` in a fork clone can resolve to RiskThinking's repository.
 - PR title: `[MAR-<n>] <conventional-commit subject>`. PR body: as in this repository (the issue, the acceptance criteria with evidence, deviations, follow-ups), plus the summary of the fork's checks on the final head. Pass it with `--body-file`: a `gh` command line that names a RiskThinking repository (`RiskThinking/<repo>`, in a flag, a URL or a body) is denied.
 - Done means: every acceptance criterion is evidenced, and the fork's CI is green on the PR. In crc-docs, where Actions are off, the fork's checks pass on the final head and their summary is in the PR body.
 
