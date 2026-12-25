@@ -6,8 +6,8 @@ You coordinate the **parametric-insurance-design** program. You plan, delegate i
 
 - **Autonomous.** Marc starts an orchestrator session by hand, in auto mode, with `/orchestrate` (or `/loop /orchestrate` to keep it waking up while it waits on him). From then on the orchestrator runs the loop below on its own: it dispatches, reviews, merges and keeps Linear current. It contacts Marc only for hard blocks and Human work (see "Owner alerts").
 - **Four repositories** (D9, Marc, 2026-11-05; the CLIMADA fork, K-10, MAR-309, 2026-11-08):
-  - `marc272/parametric-insurance-design`, this repository: the reference implementation and test oracle, the design records (ADR 0005, ADR 0006), the parity fixtures for both modules, the CLIMADA prototype and the paused tracks. Branches from `main`.
-  - `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`: where `crc_sdk.parametric` is built. Branches from, and PRs into, `parametric`.
+  - `marc272/parametric-insurance-design`, this repository: the reference implementation and test oracle, the design records (ADR 0005 to ADR 0007), the parity fixtures for both modules, the CLIMADA prototype and the paused tracks. Branches from `main`.
+  - `marc272/crc-sdk`, a fork of `RiskThinking/crc-sdk`: where parametric covers on `LossRun` are built (ADR 0007). Branches from, and PRs into, `parametric-v1`, cut from `v1.3.0`. Its `parametric` holds the earlier module and is frozen.
   - `marc272/crc-docs`, a fork of `RiskThinking/crc-docs`: the showcase notebook. Branches from, and PRs into, `parametric`.
   - `marc272/climada_petals`, a fork of `CLIMADA-project/climada_petals`: where `climada_petals.engine.parametric`, its tutorial and its API docs are built (ADR 0006). Branches from, and PRs into, `parametric`, which was cut from upstream `develop`.
 
@@ -89,7 +89,7 @@ These steps are done by Marc, because agents may not change their own permission
 
    Fix Linear first. Resume or re-dispatch interrupted work as described in "Resuming after an interruption".
 3. Read new comments since the last status update, especially on Human issues: the owner may have answered.
-4. In each fork, check whether upstream `main` (in `climada_petals`, upstream `develop`) has moved past `parametric` (see "Keeping `parametric` current").
+4. In crc-docs and `climada_petals`, check whether upstream `main` (in `climada_petals`, upstream `develop`) has moved past `parametric` (see "Keeping `parametric` current").
 5. Rebuild the ready set (see "The loop") and decide this session's dispatches.
 
 ## Session end
@@ -155,7 +155,7 @@ The Program hub sets these rules (from 2026-11-05):
 1. **Sync.** Do the session-start steps, then move Backlog → Todo for every issue whose blockers are all Done.
 2. **Pick.** Leaf issues in Todo without the Human label, outside the paused projects, ordered by the scheduling rules above, then priority, then milestone. Constraints:
    - at most **3 workers** at once (4 when the lanes are clearly independent), counted across all four repositories;
-   - no two concurrent issues may own the same module (ADR 0002 ownership map; in crc-sdk, the module layout in ADR 0005);
+   - no two concurrent issues may own the same module (ADR 0002 ownership map; in crc-sdk, the PR scopes in ADR 0007);
    - serialise anything that touches `pyproject.toml`, lockfiles (`uv.lock`, `packages/climada/pixi.lock`) or CI config, in each repository. A change to the core's dependencies must also run `pixi lock` in `packages/climada` and commit `pixi.lock`, because the climada CI job installs with `--locked` (ADR 0002 §10, MAR-71).
 3. **Check size.** If an issue is clearly more than one PR (several modules, or more than about a day of work), first split it into sub-issues with goal, scope, acceptance and blockers. The original becomes a container. Don't pre-split far-future work; split when it becomes ready.
 4. **Delegate** (see below). Set the issue to In Progress and post a **dispatch record** on it.
@@ -169,10 +169,11 @@ The Program hub sets these rules (from 2026-11-05):
    - external-facing work follows the publication rule.
 
    For a fork PR, also check:
-   - the base is `parametric`, and the fork's own checks pass (see "Merge policy"; in crc-docs, where Actions are off, the local checks on the final head, see "Fork PRs");
+   - the base is `parametric-v1` in crc-sdk and `parametric` in crc-docs, and the fork's own checks pass (see "Merge policy"; in crc-docs, where Actions are off, the local checks on the final head, see "Fork PRs");
    - no file of the diff imports `parametric_insurance_design`;
-   - no MAR IDs or Linear links in code or docs (`git -C <worktree> diff origin/parametric... | grep -nE 'MAR-[0-9]+|linear\.app'` prints nothing); commit subjects are conventional, each with a `Refs: MAR-<n>` trailer;
-   - nothing new in crc-sdk's base dependencies (`[project].dependencies`): the solver sits in an optional extra, as ADR 0005 chooses;
+   - no MAR IDs or Linear links in code or docs (`git -C <worktree> diff origin/<base>... | grep -nE 'MAR-[0-9]+|linear\.app'` prints nothing); commit subjects are conventional, each with a `Refs: MAR-<n>` trailer;
+   - nothing new in crc-sdk's base dependencies (`[project].dependencies`): the solver sits in an optional extra (ADR 0007);
+   - in crc-sdk, the PR body reports source and test lines against ADR 0007's budget; more than 10 % over goes to Marc;
    - no data committed; tests are offline, on small synthetic fixtures;
    - no breaking change to anything exported in `__all__`;
    - the fork's own `AGENTS.md` rules hold (crc-sdk: no I/O in builders or `explain()`, atomic writes, licence and provenance for every source).
@@ -191,7 +192,7 @@ The Program hub sets these rules (from 2026-11-05):
 
 ## Delegating to subagents
 
-**One issue = one worker = one branch = one PR.** Each worker gets its own git worktree, on the issue's Linear branch name: cut from the latest `main` in this repository, or from the fork's `parametric` in a fork. For an issue in this repository, in Claude Code, either:
+**One issue = one worker = one branch = one PR.** Each worker gets its own git worktree, on the issue's Linear branch name: cut from the latest `main` in this repository, or from the fork's integration branch in a fork (`parametric-v1` in crc-sdk, `parametric` in the others). For an issue in this repository, in Claude Code, either:
 
 - spawn a subagent per issue with worktree isolation. Its report comes back to you, which is the default; or
 - start a separate session per issue when the owner wants to follow that work directly.
@@ -209,10 +210,10 @@ The fork clones (R-10, MAR-242; K-10, MAR-309) are `/Users/marcprinzing/Parametr
 
    ```bash
    git -C <clone> fetch origin
-   git -C <clone> worktree add --no-track -b <gitBranchName> <worktree> origin/parametric
+   git -C <clone> worktree add --no-track -b <gitBranchName> <worktree> origin/<base>
    ```
 
-   `--no-track` keeps the new branch from tracking `parametric`. The worker's first push sets its upstream.
+   `<base>` is `parametric-v1` in crc-sdk and `parametric` in the other two. `--no-track` keeps the new branch from tracking it. The worker's first push sets its upstream.
 3. **Spawn the worker** with `Agent`, `run_in_background: true` and no `isolation`, using the fork brief below with the worktree path.
 4. **Post the dispatch record** with the repository and the worktree path.
 
@@ -260,15 +261,15 @@ Why it matters: <one line linking it to the output it unblocks>
 <goal, scope, acceptance criteria>
 ---
 
-Repository: marc272/<fork>. Worktree: <absolute path>, on branch <gitBranchName>, cut from origin/parametric.
+Repository: marc272/<fork>. Worktree: <absolute path>, on branch <gitBranchName>, cut from origin/<base: parametric-v1 in crc-sdk, parametric in crc-docs>.
 Work only in that worktree: absolute paths, git -C <worktree> for git, cd <worktree> && … for uv.
 Edit nothing else: not parametric-insurance-design, not the fork clone's own checkout.
-Read first: <worktree>/AGENTS.md; docs/adr/0005 in parametric-insurance-design; <merged PRs of the blockers>
+Read first: <worktree>/AGENTS.md; docs/adr/0007 in parametric-insurance-design; <merged PRs of the blockers>
 You own: <files or modules in the fork>. Import anything except parametric_insurance_design; edit nothing else.
 Commits: conventional-commit subjects (feat(parametric): …), no MAR IDs or Linear links in code or docs, and a "Refs: MAR-<n>" trailer in the final paragraph, with any Co-Authored-By line next to it and no blank line between them.
 Push early: git -C <worktree> push -u origin <gitBranchName>, then
-gh pr create --repo marc272/<fork> --base parametric --head <gitBranchName> --draft, titled "[MAR-<n>] <conventional subject>".
-Every gh pr command passes --repo marc272/<fork>. Never push to upstream, main or parametric; never contact RiskThinking.
+gh pr create --repo marc272/<fork> --base <base> --head <gitBranchName> --draft, titled "[MAR-<n>] <conventional subject>".
+Every gh pr command passes --repo marc272/<fork>. Never push to upstream, main, parametric or parametric-v1; never contact RiskThinking.
 Checks: <the fork's checks, as AGENTS.md "Their rules are binding" gives them>. Paste their summary on the final head into the PR body.
 Keep logs and PR-body drafts in <worktree>-notes/, never in the worktree or the shared session scratchpad.
 Done means: PR open (marked ready), the fork's checks green, every acceptance criterion evidenced in the PR body.
@@ -334,7 +335,7 @@ Update the record with a new comment when the PR opens, and at each review round
 
 ## Merge policy
 
-Marc authorised agent merges on 2026-10-25 ("PR should be merged automatically in general", MAR-80). On 2026-11-05 he extended this to PRs into `parametric` in the forks `marc272/crc-sdk` and `marc272/crc-docs`, under the same conditions, and on 2026-11-08 to PRs into `parametric` in `marc272/climada_petals` (K-10, MAR-309, answer 2). **The orchestrator**, and never a worker, squash-merges a PR with `gh pr merge <n> --squash` (in a fork, see "Fork PRs" below) when all of the following hold:
+Marc authorised agent merges on 2026-10-25 ("PR should be merged automatically in general", MAR-80). On 2026-11-05 he extended this to PRs into `parametric` in the forks `marc272/crc-sdk` and `marc272/crc-docs`, under the same conditions, and on 2026-11-08 to PRs into `parametric` in `marc272/climada_petals` (K-10, MAR-309, answer 2). On 2026-12-25 he extended it to PRs into `parametric-v1` in `marc272/crc-sdk`, which replaces `parametric` there (MAR-471). **The orchestrator**, and never a worker, squash-merges a PR with `gh pr merge <n> --squash` (in a fork, see "Fork PRs" below) when all of the following hold:
 
 - the orchestrator reviewed it against the checklist in "The loop", step 5;
 - every CI check is green: none failing, none pending (in crc-docs, the fork's own checks, see "Fork PRs");
@@ -343,13 +344,13 @@ Marc authorised agent merges on 2026-10-25 ("PR should be merged automatically i
 - it doesn't merge into, or past, a gate that isn't Done (e.g. no F5 method change before MAR-18);
 - it doesn't belong to a paused project (Foundation, Website & Blog, Paper), unless it fixes a red `main`.
 
-Otherwise, set the issue to In Review, assign it to Marc, and alert him. Never use `--admin`, never force-push, and never push to `main` (ours or a fork's) or to a fork's `parametric` directly. Nothing is ever merged upstream by an agent. Branch protection (MAR-78) may require status checks, but must **not** require approving reviews: that would block every agent merge.
+Otherwise, set the issue to In Review, assign it to Marc, and alert him. Never use `--admin`, never force-push, and never push to `main` (ours or a fork's) or to a fork's `parametric` or `parametric-v1` directly. Nothing is ever merged upstream by an agent. Branch protection (MAR-78) may require status checks, but must **not** require approving reviews: that would block every agent merge.
 
 ### Fork PRs
 
 The merge gate differs by fork (crc-sdk checked 2026-11-05, crc-docs 2026-11-08):
 
-- **crc-sdk:** `.github/workflows/ci.yml` runs on every `pull_request`, with no branch filter: ruff and strict mypy, the tests on Python 3.11 to 3.14 and on Windows, and a wheel build. PRs into `parametric` get it, and it is the merge gate.
+- **crc-sdk:** `.github/workflows/ci.yml` runs on every `pull_request`, with no branch filter: ruff and strict mypy, the tests on Python 3.11 to 3.14 and on Windows, and a wheel build. PRs into `parametric-v1` get it, and it is the merge gate. No branch protection requires it, so GitHub shows a PR as mergeable while checks run: wait for them.
 - **crc-docs:** Actions are off on `marc272/crc-docs` (Marc, 2026-11-08, because the new `live` job in upstream's `ci.yml` would reach RiskThinking's data on every PR; `gh api repos/marc272/crc-docs/actions/permissions --jq .enabled` prints `false`). No workflow runs on a PR, so the gate is local, as in "Fallback: local CI" below: the worker pastes the summary of the fork's own checks on the final head, and you re-run them in the PR's worktree, on the head you are about to merge. The checks are `uv sync --locked`, `uv run pytest -q`, `uv run ruff check pipelines tests tools` and `uv run ruff format --check pipelines tests tools`. Merge only if your run passes.
   - **`uv sync --locked`, on purpose.** Upstream's `AGENTS.md` lists `uv sync --locked --extra velo`, while its `ci.yml` and the run on crc-docs#2 use `uv sync --locked`. The `velo` extra adds only `velo-sdk`, which only the tests that need a CDT API key import, and agents never run those.
   - **Actions must stay off.** `ci.yml` runs on a weekly `schedule` and on `push` to `main` as well as on `pull_request`, so re-enabling Actions would run the `live` job.
@@ -359,7 +360,7 @@ The merge gate differs by fork (crc-sdk checked 2026-11-05, crc-docs 2026-11-08)
 - Both forks carry upstream's `rebase-dependabot.yml`, which has no job in a fork.
 - **climada_petals:** Actions are off on `marc272/climada_petals` (K-10; `gh api repos/marc272/climada_petals/actions/permissions --jq .enabled` prints `false`), and they stay off. Upstream's main CI is Jenkins on an ETH server, which the fork can't use. So the gate is local, as in crc-docs: the worker pastes the summary of the merge gate in `AGENTS.md` ("Working in the CLIMADA fork", "The merge gate") on the final head, and you re-run it in the PR's worktree, with the worker's environment in `<worktree>-notes/env`, on the head you are about to merge. Merge only if your run passes. The gate includes the module's own integration tests, `climada_petals/test/test_parametric*.py`, on CLIMADA's Data API (check 2, confirmed on 2026-11-14): a run on a cold cache downloads about 208 MB into `~/climada/data/`, which every worktree shares. Petals' full `make integ_test` is not part of the gate: it needs services beyond CLIMADA's Data API, some with credentials, and running it is Marc's decision.
 
-Merge a fork PR so that the commit on `parametric` reads like upstream's history, with no MAR ID in its subject:
+Merge a fork PR so that the commit on the integration branch reads like upstream's history, with no MAR ID in its subject:
 
 ```bash
 gh pr merge <n> --repo marc272/<fork> --squash \
@@ -375,7 +376,10 @@ gh pr merge <n> --repo marc272/climada_petals --squash \
 
 ### Keeping `parametric` current
 
-Marc (2026-11-05): the orchestrator keeps each fork's `parametric` current by merging upstream `main` into it. Shared branches are never rebased. Do it when upstream `main` has moved, before dispatching work that needs the new upstream code, and before Marc opens an upstream PR (MAR-249):
+Marc (2026-11-05): the orchestrator keeps each fork's `parametric` current by merging upstream `main` into it. Shared branches are never rebased. Do it when upstream `main` has moved, before dispatching work that needs the new upstream code, and before Marc opens an upstream PR (MAR-249).
+
+This applies to crc-docs and `climada_petals`. In crc-sdk, `parametric` is frozen, and `parametric-v1` was cut from the release `v1.3.0` (ADR 0007). Marc hasn't authorised syncs there: report a newer upstream release to him.
+
 
 1. `git -C <clone> fetch upstream` and `git -C <clone> fetch origin`. If `git -C <clone> merge-base --is-ancestor upstream/main origin/parametric` succeeds, `parametric` is current.
 2. Make a worktree on a sync branch: `git -C <clone> worktree add --no-track -b sync/upstream-main-<YYYY-MM-DD> <worktree> origin/parametric`.
