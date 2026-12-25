@@ -1,6 +1,6 @@
 # ADR 0007: Parametric covers on crc-sdk's `LossRun`
 
-- Status: **Proposed**, second draft. Nothing is built until the owner, Marc Prinzing, approves it.
+- Status: **Accepted** (2026-12-25). The owner, Marc Prinzing, approved this second draft as written, and with it the recommended answers A1 to A5 of §11 (recorded on MAR-437).
 - Date: 2026-11-25; rewritten on 2026-12-25 for crc-sdk 1.3.0. The first draft (`beda208`) was written against 1.0.1, before `LossRun` was released.
 - Decision issue: MAR-437 (R-27a), which starts MAR-345. It records Marc's answers on MAR-435 (2026-11-25) and his choice of scope, "core plus portfolio" (2026-12-25).
 - Read at these commits:
@@ -245,9 +245,9 @@ Everything below stays on the fork's `parametric` branch. Nothing is deleted, an
 | 5 | Is a severe lower side planned for `LossRun`? | drought covers become possible |
 | 6 | Close #41 once PR 1 is open and linked from it? | #41 stays open |
 
-**For Marc.** Approving this record approves the recommended answers:
+**For Marc.** He approved the recommended answers with this record, on 2026-12-25:
 
-| # | Question | Recommended |
+| # | Question | Approved |
 |---|---|---|
 | A1 | Read `LossResult` through two methods, with 9 names and four PRs of about 3,750 lines? | Yes |
 | A2 | Leave clusters out of the portfolio step? | Yes. They can follow as one more scope |
