@@ -2,6 +2,7 @@
 
 - Status: **Accepted** (2026-12-25). The owner, Marc Prinzing, approved this second draft as written, and with it the recommended answers A1 to A5 of §11 (recorded on MAR-437).
 - Amended: 2026-12-25 (MAR-472), by Marc. The work goes upstream as two PRs, not four (§8), and the solver question to RiskThinking is which solver and where, not whether one is allowed (§6, §11).
+- Amended: 2026-12-25 (MAR-473), as built in marc272/crc-sdk#89 and #90. MSE needs no solver package (§2, §6, §11). Joint designs without a unique optimum are checked on objective and premium only (§7). The keys of a joint design (§3), the actual sizes (§8) and the solve times ("Not verified") are added. No decision changes.
 - Date: 2026-11-25; rewritten on 2026-12-25 for crc-sdk 1.3.0. The first draft (`beda208`) was written against 1.0.1, before `LossRun` was released.
 - Decision issue: MAR-437 (R-27a), which starts MAR-345. It records Marc's answers on MAR-435 (2026-11-25) and his choice of scope, "core plus portfolio" (2026-12-25).
 - Read at these commits:
@@ -58,7 +59,7 @@
 | `_parametric_payouts.py` | the four payout families: payouts, the basis matrix, the constraints on the amounts |
 | `_parametric_metrics.py` | the premium and the metrics |
 | `_parametric_result.py` | `evaluate_covers`, `ParametricResult` |
-| `_parametric_design.py`, `_parametric_solver.py` | `design_covers`, the grid, the LP and the QP; HiGHS behind the extra |
+| `_parametric_design.py`, `_parametric_solver.py` | `design_covers`, the grid, the LP through HiGHS behind the extra, and the QP in numpy |
 
 ## 3. The public surface: 9 names
 
@@ -89,7 +90,7 @@ Types from crc-framework are written `cf.`.
   - a `ParametricCover`, which every site gets;
   - a mapping from asset ID to `ParametricCover`;
   - a `ParametricDesign`.
-- `design_covers(template, objective, *, pricing=None, budget=None, limit=None, scope=DesignScope.INDIVIDUAL, max_grid_points=10_000) -> ParametricDesign`. The template is a cover, or one cover per site, with `FreeTerm`s. `scope` arrives with PR 4.
+- `design_covers(template, objective, *, pricing=None, budget=None, limit=None, scope=DesignScope.INDIVIDUAL, max_grid_points=10_000) -> ParametricDesign`. The template is a cover, or one cover per site, with `FreeTerm`s. `scope` arrives with PR 4. In a joint design, `objective_value` and `unique` have the single key `None`, for the owner's total, and `premium` has it next to the asset IDs. `limit` caps the payout of each site's cover, not the total.
 
 A user's three steps:
 
@@ -168,7 +169,9 @@ Plain functions on numpy arrays. Every simulated year has the same weight.
 
 **Where the numerics live.** crc-sdk's rule puts numerical algorithms in crc-framework (`docs/development.md:61`). Simulation, noise, dependence, VaR and CVaR are there already. Payouts, metrics and design would be about 2,100 lines in crc-sdk. crc-framework has no solver, and moving the design there would mean a Rust HiGHS binding.
 
-**The solver: which one, and where** (Marc, 2026-12-25). Designing a cover needs one: an LP for the expected uncovered loss and the weighted CVaR, a small QP for MSE. The proposal is HiGHS through `highspy`, as an optional extra of crc-sdk: it solves both, is MIT-licensed, and adds nothing to the base install. Marc asks RiskThinking before PR 3 whether they prefer another solver, or crc-framework as its home (question 2).
+**The solver: which one, and where** (Marc, 2026-12-25). Designing a cover for the expected uncovered loss or the weighted CVaR needs one, for an LP. The proposal is HiGHS through `highspy`, as an optional extra of crc-sdk: it is MIT-licensed and adds nothing to the base install. Marc asks RiskThinking whether they prefer another solver, or crc-framework as its home (question 2). He decided to build PR 3 with it before their answer, and to move the solver if they prefer another place.
+
+**MSE needs no solver package** (as built, MAR-469). Its QP is small, with one variable per amount. HiGHS's QP solver can cycle or report a false "unbounded" on such problems (ADR 0005 §5.5), so a finite active-set method in numpy solves it, in about 100 lines.
 
 ## 7. Tests and parity
 
@@ -181,7 +184,7 @@ Plain functions on numpy arrays. Every simulated year has the same weight.
   | 3 | 34 of 40 one-asset designs, 12 of them MSE | 5 MSE under cost of capital, 1 with a severe lower side |
   | 4 | 14 of 16 joint designs | 2 MSE under cost of capital |
 
-  The 24 cluster cases wait for clusters (§9). Joint cases marked `within_ranges` are checked on objective, premium and metrics, not on single amounts.
+  The 24 cluster cases wait for clusters (§9). The 10 joint cases without a unique optimum are checked on objective and premium. Their amounts and metrics depend on which of the equally good splits a solver returns (MAR-470; this record first asked for their metrics too).
 - **Their size:** 644,755 bytes minified for the 62 cases, 366,376 for the 43 CC0-1.0 cases alone. The others carry CC-BY-4.0 with attribution.
 - **PR 1** tests that index and loss line up, that ranks don't change with the noise, and that results without `include_ranks` stay as they are.
 
@@ -204,8 +207,8 @@ A doesn't wait for B or for question 2. Elsewhere in this record, "PR 1" to "PR 
 | 4 | Joint design for a portfolio | 1 | 400 | design covers for the owner's total loss |
 | | **Total** | **9** | **3,750** | |
 
-- **Actuals:** PR 1 has 116 added source lines and PR 2 has 527 (marc272/crc-sdk#87 and #88).
-- **Against Q7:** B is budgeted at 2,000 lines, over the 1,500 agreed per PR. If RiskThinking finds it too large, it splits into PRs 3 and 4 again (question 3).
+- **Actuals,** in added source lines: PR 1 116, PR 2 527, PR 3 960 and PR 4 188 (marc272/crc-sdk#87 to #90). So A has 643 and B 1,148, and MSE stayed in PR 3.
+- **Against Q7:** B was budgeted at 2,000 lines, over the 1,500 agreed per PR, and came in under them. If RiskThinking finds it too large, it splits into PRs 3 and 4 again (question 3).
 - **How the lines were estimated,** docstrings included:
 
   | File | Lines | 0.11's core lines for the same job |
@@ -271,7 +274,5 @@ Everything below stays on the fork's `parametric` branch. Nothing is deleted, an
 
 ## Not verified
 
-- No module code exists. The line counts are estimates against 0.11's code and may be off, most of all for PR 3.
-- The solver times are for one LP each, on made-up data. A grid over free thresholds solves one per point, so a fine grid at 20,000 years can take minutes. The QP was not timed.
-- The prototypes read the ranks by intercepting `LossRun`'s call to the simulator. The change in PR 1 itself was not written.
+- The solve times are from made-up data on one Mac. At 20,000 years, a design at stated thresholds takes up to about 3 s for one site, and 2 to 38 s for 20 sites jointly. MSE takes under 0.1 s. A grid over free thresholds solves one LP per point, so a fine grid can take minutes.
 - Real CRC Open curves were not used, so the grid observations hold for the invented curve only.
