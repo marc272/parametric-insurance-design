@@ -1,6 +1,7 @@
 # ADR 0007: Parametric covers on crc-sdk's `LossRun`
 
 - Status: **Accepted** (2026-12-25). The owner, Marc Prinzing, approved this second draft as written, and with it the recommended answers A1 to A5 of §11 (recorded on MAR-437).
+- Amended: 2026-12-25 (MAR-472), by Marc. The work goes upstream as two PRs, not four (§8), and the solver question to RiskThinking is which solver and where, not whether one is allowed (§6, §11).
 - Date: 2026-11-25; rewritten on 2026-12-25 for crc-sdk 1.3.0. The first draft (`beda208`) was written against 1.0.1, before `LossRun` was released.
 - Decision issue: MAR-437 (R-27a), which starts MAR-345. It records Marc's answers on MAR-435 (2026-11-25) and his choice of scope, "core plus portfolio" (2026-12-25).
 - Read at these commits:
@@ -19,7 +20,7 @@
 | 3 | A cover pays on the hazard value at its site in each simulated year, read at `LossRun`'s primary rank | §4 |
 | 4 | The three goals (MSE, expected uncovered loss, weighted CVaR), for each site alone or jointly for all sites of one owner | §6 |
 | 5 | Held-out numbers come from a second `LossRun` with another seed | §6 |
-| 6 | Four PRs into crc-sdk, about 3,750 source lines, against about 6,350 for the first draft's core and portfolio stage | §8 |
+| 6 | Two PRs upstream, built as four in the fork, about 3,750 source lines, against about 6,350 for the first draft's core and portfolio stage | §8 |
 | 7 | Everything else stays parked on the fork's `parametric` branch | §9 |
 
 ## 1. Context
@@ -48,7 +49,7 @@
 
 **The covers read a `LossResult`, not an evaluation.** `LossResult` already has `summary()` and `compare()`, which work on its yearly losses in memory (`crc_sdk/_loss_artifact.py:533, 548`). Evaluating and designing covers are two more methods of that kind. This removes a second recipe, its execution, `explain`, `validate`, the runtime and the failure rows: `LossRun` has done them all by then. The first draft gave them, with an artifact, about 1,600 lines.
 
-**Where it is built.** In `marc272/crc-sdk`, on a new branch `parametric-v1` cut from `v1.3.0`. Issue branches are cut from it. `parametric` (0.11) stays as it is. Marc opens the PRs upstream (MAR-249).
+**Where it is built.** In `marc272/crc-sdk`, on a new branch `parametric-v1` cut from `v1.3.0`. Issue branches are cut from it. `parametric` (0.11) stays as it is. Marc opens the two upstream PRs of §8 (MAR-249).
 
 | File | Holds |
 |---|---|
@@ -165,7 +166,9 @@ Plain functions on numpy arrays. Every simulated year has the same weight.
 - **The premium of one site** under a joint cost-of-capital price is null: that load belongs to the total.
 - **MSE under a cost-of-capital budget is refused.** It needs a separate cutting-plane solver for one combination of options.
 
-**Where the numerics live.** crc-sdk's rule puts numerical algorithms in crc-framework (`docs/development.md:61`). Simulation, noise, dependence, VaR and CVaR are there already. Payouts, metrics and design would be about 2,100 lines in crc-sdk. crc-framework has no solver, and moving the design there would mean a Rust HiGHS binding. Marc asks RiskThinking before PR 3 (question 2).
+**Where the numerics live.** crc-sdk's rule puts numerical algorithms in crc-framework (`docs/development.md:61`). Simulation, noise, dependence, VaR and CVaR are there already. Payouts, metrics and design would be about 2,100 lines in crc-sdk. crc-framework has no solver, and moving the design there would mean a Rust HiGHS binding.
+
+**The solver: which one, and where** (Marc, 2026-12-25). Designing a cover needs one: an LP for the expected uncovered loss and the weighted CVaR, a small QP for MSE. The proposal is HiGHS through `highspy`, as an optional extra of crc-sdk: it solves both, is MIT-licensed, and adds nothing to the base install. Marc asks RiskThinking before PR 3 whether they prefer another solver, or crc-framework as its home (question 2).
 
 ## 7. Tests and parity
 
@@ -184,6 +187,15 @@ Plain functions on numpy arrays. Every simulated year has the same weight.
 
 ## 8. The budget and the PRs
 
+**Two PRs go upstream** (Marc, 2026-12-25):
+
+| Upstream PR | Content | Built in the fork as | Needs a solver |
+|---|---|---|---|
+| A | measure and compare covers | PRs 1 and 2 | no |
+| B | design covers, for one site or jointly | PRs 3 and 4 | yes (question 2) |
+
+A doesn't wait for B or for question 2. Elsewhere in this record, "PR 1" to "PR 4" are the four PRs into the fork's `parametric-v1`. They keep their scopes and budgets, and each is reviewed on its own:
+
 | PR | Content | Names | Source lines | What a user can then do |
 |---|---|--:|--:|---|
 | 1 | Ranks and hazard values on `LossRun` | 0 | 300 | read the hazard behind every simulated loss |
@@ -192,6 +204,8 @@ Plain functions on numpy arrays. Every simulated year has the same weight.
 | 4 | Joint design for a portfolio | 1 | 400 | design covers for the owner's total loss |
 | | **Total** | **9** | **3,750** | |
 
+- **Actuals:** PR 1 has 116 added source lines and PR 2 has 527 (marc272/crc-sdk#87 and #88).
+- **Against Q7:** B is budgeted at 2,000 lines, over the 1,500 agreed per PR. If RiskThinking finds it too large, it splits into PRs 3 and 4 again (question 3).
 - **How the lines were estimated,** docstrings included:
 
   | File | Lines | 0.11's core lines for the same job |
@@ -234,18 +248,18 @@ Everything below stays on the fork's `parametric` branch. Nothing is deleted, an
 
 ## 11. Open questions
 
-**For RiskThinking** (Marc asks them, on #41 or at their office hours). Only question 2 can hold a PR up.
+**For RiskThinking** (Marc asks them, on #41 or at their office hours). Only question 2 can hold a PR up, and only upstream PR B.
 
 | # | Question | If the answer differs from this record |
 |---|---|---|
 | 1 | Methods on `LossResult` with flat names, or an optional submodule such as `crc_sdk.parametric`? | the names move; the code stays |
-| 2 | Is `highspy` fine as an optional extra, with the design numerics in crc-sdk? | PRs 3 and 4 move or wait. PRs 1 and 2 don't need it |
-| 3 | Which PR size can they review, and how much fixture data do they want? | PR 3 splits; fewer fixtures |
+| 2 | Which solver, and where? Proposed: HiGHS through `highspy`, as an optional extra of crc-sdk, with the design numerics there | another solver: `_parametric_solver.py` changes. In crc-framework: PRs 3 and 4 move there or wait. PRs 1 and 2 need no solver |
+| 3 | Which PR size can they review, and how much fixture data do they want? | B splits into PRs 3 and 4; fewer fixtures |
 | 4 | Should a saved loss run store its ranks? | a change to `annual-loss`, as a PR of its own |
 | 5 | Is a severe lower side planned for `LossRun`? | drought covers become possible |
-| 6 | Close #41 once PR 1 is open and linked from it? | #41 stays open |
+| 6 | Close #41 once upstream PR A is open and linked from it? | #41 stays open |
 
-**For Marc.** He approved the recommended answers with this record, on 2026-12-25:
+**For Marc.** He approved the recommended answers with this record, on 2026-12-25. Two upstream PRs instead of four came later that day (§8):
 
 | # | Question | Approved |
 |---|---|---|
